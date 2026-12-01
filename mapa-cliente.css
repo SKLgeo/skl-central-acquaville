@@ -1,0 +1,80 @@
+/* "Enviar mapa ao cliente" — mesmo arquivo na Central e no app do Corretor (classes mce-*). */
+dialog.mce-dialogo { border: 0; padding: 0; max-width: none; max-height: none; color: #26332B; }
+dialog.mce-dialogo::backdrop { background: rgba(0,0,0,.55); }
+dialog.mce-dialogo[open] { display: block; position: fixed; inset: 0; margin: auto; width: min(520px, calc(100% - 24px)); height: fit-content;
+  max-height: calc(100dvh - 24px); overflow-y: auto; background: #fff; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+dialog.mce-dialogo-largo[open] { width: min(820px, calc(100% - 24px)); }
+@media (max-width: 600px) {
+  dialog.mce-dialogo[open], dialog.mce-dialogo-largo[open] { inset: auto 0 0 0; width: 100%; max-height: 92dvh; border-radius: 20px 20px 0 0; margin: 0;
+    padding-bottom: env(safe-area-inset-bottom); }
+}
+.mce-fechar { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #efe9dd;
+  color: #163D26; font-size: 22px; line-height: 1; cursor: pointer; z-index: 1; }
+.mce-corpo { padding: 22px 20px 20px; }
+.mce-corpo h2 { margin: 4px 44px 6px 0; font-size: 21px; color: #163D26; }
+.mce-eyebrow { font-size: 11px; letter-spacing: .12em; font-weight: 800; color: #a37b3c; }
+.mce-sub { color: #7D7463; font-size: 14px; line-height: 1.45; margin: 0 0 14px; }
+.mce-form label, .mce-resultado label, .mce-config label { display: block; margin-bottom: 10px; }
+.mce-form label span, .mce-resultado label span, .mce-config label span { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.mce-form label small { font-weight: 400; color: #7D7463; }
+.mce-form input, .mce-resultado textarea, .mce-config textarea, .mce-filtros select, .mce-item-acoes select {
+  width: 100%; border: 1px solid #d9d2c4; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 16px; color: #26332B; background: #fff; min-width: 0; }
+.mce-resultado textarea, .mce-config textarea { font-size: 14px; resize: vertical; }
+.mce-aviso { background: #fff6e0; color: #6b4c12; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; line-height: 1.4; margin: -2px 0 12px; }
+.mce-aviso-suave { background: transparent; color: #7D7463; padding: 0; }
+.mce-rotulo { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.mce-chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.mce-chips button { border: 1px solid #d9d2c4; background: #fff; border-radius: 10px; padding: 9px 0; font: inherit; font-weight: 700; cursor: pointer; color: #26332B; }
+.mce-chips button.ativo { background: #24663F; border-color: #24663F; color: #fff; }
+@media (max-width: 380px) { .mce-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mce-erro { background: #fde0e0; color: #9b1c1c; border-radius: 10px; padding: 9px 11px; font-size: 14px; margin: 0 0 10px; }
+.mce-botao { display: block; width: 100%; border: 0; border-radius: 12px; padding: 12px 16px; font: inherit; font-weight: 800; text-align: center;
+  text-decoration: none; cursor: pointer; background: #24663F; color: #fff; box-sizing: border-box; }
+.mce-botao:disabled { opacity: .6; cursor: default; }
+.mce-claro { background: #efe9dd; color: #163D26; }
+.mce-whats { background: #1fa855; color: #fff; }
+.mce-botao-auto { width: auto; display: inline-block; padding: 9px 14px; }
+.mce-acoes { display: grid; gap: 8px; margin-bottom: 8px; }
+.mce-codigo { text-align: center; background: #f4efe8; border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+.mce-codigo span { display: block; font-size: 12px; color: #7D7463; font-weight: 700; }
+.mce-codigo strong { display: block; font-size: 30px; letter-spacing: .25em; color: #163D26; margin: 2px 0; }
+.mce-codigo small { color: #7D7463; }
+
+/* painel: interesses + links */
+.mce-topo-painel { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.mce-abas { display: inline-flex; background: #efe9dd; border-radius: 12px; padding: 3px; gap: 3px; }
+.mce-abas button { border: 0; background: transparent; padding: 8px 12px; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; color: #163D26; }
+.mce-abas button.ativo { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.mce-filtros { margin-bottom: 10px; max-width: 280px; }
+.mce-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.mce-vazio { color: #7D7463; font-size: 14px; grid-column: 1 / -1; }
+.mce-item { border: 1px solid #e6dfd2; border-left: 4px solid #C9A063; border-radius: 14px; padding: 12px; background: #fff; min-width: 0; }
+.mce-sit-novo { border-left-color: #24663F; background: #f5fbf7; }
+.mce-sit-concluido, .mce-sit-descartado, .mce-item-apagado { opacity: .72; border-left-color: #bbb; }
+.mce-item-topo { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.mce-item-topo strong { font-size: 15px; color: #163D26; overflow-wrap: anywhere; }
+.mce-item-topo code { font-weight: 800; letter-spacing: .1em; background: #f4efe8; padding: 2px 6px; border-radius: 6px; }
+.mce-selo-sit { font-size: 11px; font-weight: 800; background: #efe9dd; color: #163D26; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.mce-sit-novo .mce-selo-sit { background: #24663F; color: #fff; }
+.mce-item-lote { font-weight: 800; color: #24663F; margin: 4px 0; }
+.mce-item-dados { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: #26332B; }
+.mce-item-dados span { overflow-wrap: anywhere; }
+.mce-falta { color: #a0522d; }
+.mce-item-msg { font-size: 13px; color: #555; font-style: italic; margin: 6px 0 0; overflow-wrap: anywhere; }
+.mce-item-nota { font-size: 12.5px; background: #fff6e0; border-radius: 8px; padding: 6px 8px; margin: 6px 0 0; overflow-wrap: anywhere; }
+.mce-item-rodape { font-size: 12px; color: #7D7463; margin-top: 6px; }
+.mce-item-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.mce-item-acoes select { width: auto; flex: 1; min-width: 120px; padding: 6px 8px; font-size: 14px; }
+.mce-mini { border: 1px solid #d9d2c4; background: #fff; border-radius: 9px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  color: #163D26; text-decoration: none; display: inline-block; }
+.mce-mini-whats { background: #1fa855; border-color: #1fa855; color: #fff; }
+.mce-mini-perigo { color: #9b1c1c; }
+
+/* configurações */
+.mce-config .mce-check { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.mce-config .mce-check input { width: 18px; height: 18px; }
+.mce-previa { white-space: pre-wrap; background: #f4efe8; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 13px; margin: 0 0 12px; overflow-wrap: anywhere; }
+
+/* selo de quantidade (pré-cadastros novos) */
+.mce-contador { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: #d92c2c; color: #fff;
+  font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; font-style: normal; }

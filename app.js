@@ -44,7 +44,7 @@
     // uma conta com acesso múltiplo veria os empreendimentos de outro cliente
     // dentro do app com a marca da Acquaville.
     const SLUGS_PERMITIDOS = [ "acquaville" ];
-    const APP_VERSION = "0.4.13";
+    const APP_VERSION = "0.4.14";
     if ($("appVersionText")) $("appVersionText").textContent = `v${APP_VERSION}`;
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: {
@@ -466,7 +466,7 @@
             if (loginError) throw loginError;
             await resolverEmpreendimentoEEntrar();
         } catch (error) {
-            await sb.auth.signOut();
+            await sb.auth.signOut({ scope: "local" });
             showMessage($("loginMessage"), traduzErro(error.message));
         }
     }
@@ -504,7 +504,7 @@
                 password: $("recoverNewPasswordInput").value
             });
             if (error) throw error;
-            await sb.auth.signOut();
+            await sb.auth.signOut({ scope: "local" });
             modoRecuperacaoSenha = false;
             history.replaceState(null, "", window.location.pathname);
             $("recoverNewPasswordForm").hidden = true;
@@ -605,6 +605,7 @@
         iniciarSimulador(podeGerenciar);
         if (podeGerenciar) carregarPrazosReserva();
         if (podeGerenciar) carregarMensagemWhatsApp();
+        iniciarMapaCliente(podeGerenciar);
         window.SKLPushWeb?.oferecer(sb, currentUser.id);
         showPage("dashboard");
         if (vertical) {
@@ -712,6 +713,15 @@
                 }
             });
         }
+    }
+    // Mapa interativo enviado ao cliente por link (mapa-cliente.js; liga/desliga em Configurações).
+    function iniciarMapaCliente(podeGerenciar) {
+        if (!window.SKLMapaCliente || !podeGerenciar) return;
+        window.SKLMapaCliente.iniciar({ sb, empreendimentoId, central: true, toast }).then(cfg => {
+            const painel = $("mapaClienteConfig");
+            painel.hidden = !(cfg && cfg.tem_mapa);
+            if (cfg && cfg.tem_mapa) window.SKLMapaCliente.montarConfig(painel, { admin: currentUser.papel === "administrador" });
+        }).catch(() => {});
     }
     function iniciarSimulador(podeGerenciar) {
         if (!window.SKLSimulador) return;
@@ -1070,8 +1080,9 @@
     $("editorSalvarButton").addEventListener("click", editorSalvarTudo);
     function logout() {
         cancelarReconexao();
+        window.SKLMapaCliente?.sair();
         $("loginMessage").hidden = true;
-        sb.auth.signOut();
+        sb.auth.signOut({ scope: "local" });
         currentUser = null;
         empreendimentoId = null;
         empreendimentoTipo = "loteamento";
@@ -1109,7 +1120,8 @@
             commissions: "Comissões",
             audit: "Histórico de alterações",
             reports: "Relatórios",
-            settings: "Configurações"
+            settings: "Configurações",
+            mapacliente: "Mapa ao cliente"
         };
         $("pageTitle").textContent = titles[name] || "Acquaville Central";
         if (name === "lots") {
@@ -1123,6 +1135,7 @@
         if (name === "payment") loadPaymentPlans();
         if (name === "banking") loadBanking();
         if (name === "commissions") loadCommissions();
+        if (name === "mapacliente") window.SKLMapaCliente?.montarPainel($("mapaClientePainel"));
         if (name === "settings" && currentUser.papel === "administrador") {
             loadCvcrmConfig();
             loadContractTemplate();

@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="avatar.css" />
+  <link rel="stylesheet" href="mapa-cliente.css" />
 </head>
 <body>
   <section id="loginView" class="login-view">
@@ -83,6 +84,7 @@
         <button class="nav-button admin-or-central" data-page="payment"><span>💳</span> Formas de pagamento</button>
         <button class="nav-button admin-or-central" data-page="banking"><span>🏦</span> Dados bancários</button>
         <button class="nav-button admin-or-central" data-page="commissions"><span>%</span> Comissões</button>
+        <button class="nav-button admin-or-central" data-page="mapacliente" data-mc-mostrar hidden><span>📤</span> Mapa ao cliente <b class="mce-contador" data-mc-selo hidden>0</b></button>
         <button class="nav-button" data-page="audit"><span>≡</span> Histórico</button>
         <button class="nav-button" data-page="reports"><span>▤</span> Relatórios</button>
         <button class="nav-button" data-page="settings"><span>⚙</span> Configurações</button>
@@ -252,6 +254,8 @@
         </div>
       </section>
 
+      <section id="page-mapacliente" class="page"><div class="panel"><div id="mapaClientePainel"></div></div></section>
+
       <section id="page-audit" class="page"><div class="toolbar"><button id="refreshAuditButton" class="secondary-button">Atualizar histórico</button></div><div id="auditList" class="timeline"></div></section>
 
       <section id="page-reports" class="page">
@@ -282,6 +286,7 @@
 
       <section id="page-settings" class="page"><div class="settings-grid"><div class="panel form-panel"><span class="eyebrow">PERFIL</span><h2>Minha foto</h2><div id="minhaFotoPainel"></div></div><form id="passwordForm" class="panel form-panel"><span class="eyebrow">SEGURANÇA</span><h2>Alterar minha senha</h2><label><span>Nova senha</span><input id="changedPasswordInput" type="password" required minlength="6" /></label><button class="primary-button">Alterar senha</button></form><div class="panel form-panel"><span class="eyebrow">EMPREENDIMENTO</span><h2 id="settingsEmpreendimentoNome">—</h2><p id="settingsEmpreendimentoTipo" class="muted-text">—</p><button id="switchEmpreendimentoButton" type="button" class="secondary-button full-width">Trocar empreendimento</button></div><div class="panel form-panel"><span class="eyebrow">SOBRE</span><h2>Versão instalada</h2><p id="appVersionText">—</p></div>
         <div class="panel form-panel admin-or-central" id="simuladorAdminPanel" hidden></div>
+        <div class="panel form-panel admin-or-central mce-config" id="mapaClienteConfig" hidden></div>
         <form class="panel form-panel admin-or-central" id="prazosReservaPanel" hidden>
           <span class="eyebrow">RESERVAS</span>
           <h2>Tempos da reserva</h2>
@@ -410,6 +415,7 @@
   <div id="mapa3dOverlay" class="mapa3d-overlay" hidden>
     <div class="mapa3d-topbar">
       <div class="mapa3d-heading"><span class="eyebrow" id="mapa3dEyebrow">MAPA INTERATIVO</span><h2 id="mapa3dHeadingText">Toque em um lote para ver detalhes</h2></div>
+      <button class="close-button" type="button" data-mc-acao="enviar" data-mc-mostrar hidden style="width:auto;padding:0 14px;border-radius:19px;font-size:12px;font-weight:800">📤 Enviar ao cliente</button>
       <button id="editarMapaButton" class="close-button" type="button" aria-label="Editar mapa" hidden style="width:auto;padding:0 14px;border-radius:19px;font-size:12px;font-weight:800">Editar mapa</button>
       <button id="mapa3dCloseButton" class="close-button" type="button" aria-label="Fechar planta 3D">×</button>
     </div>
@@ -480,6 +486,7 @@
   <script src="vendor/firebase/firebase-app-compat.js"></script>
   <script src="vendor/firebase/firebase-messaging-compat.js"></script>
   <script src="avatar.js"></script>
+  <script src="mapa-cliente.js"></script>
   <script src="app.js"></script>
   <script src="web.js"></script>
   <script src="push-web.js"></script>
