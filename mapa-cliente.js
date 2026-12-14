@@ -20,14 +20,13 @@
   var canal = null;
   var paineis = [];          // containers com o painel montado (redesenha no tempo real)
   var cacheNomes = new Map();
-  var VALIDADES = [1, 2, 4, 8, 12, 24];
   var SITUACOES = { novo: "Novo", em_contato: "Em contato", concluido: "Concluído", descartado: "Descartado" };
 
   var MENSAGEM_PADRAO =
     "Olá, {cliente}! Aqui é {corretor}, do {empreendimento}.\n" +
     "Preparei o mapa interativo para você ver os lotes disponíveis, os valores e as fotos do empreendimento:\n" +
     "{link}\n\n" +
-    "O link é pessoal e vale até {validade}. Se gostar de algum lote, toque em \"Tenho interesse\" no próprio mapa ou me chame aqui.";
+    "Pode abrir quantas vezes quiser. Se gostar de algum lote, toque em \"Tenho interesse\" no próprio mapa ou me chame aqui.";
 
   function h(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -80,6 +79,10 @@
       .replace(/\{link\}/g, v.link || "")
       .replace(/\{codigo\}/g, v.codigo || "")
       .replace(/\{validade\}/g, v.validade || "");
+  }
+  // link sem prazo (desde 14/12/2026): expira_em vazio = vale até ser cancelado
+  function linkValendo(l) {
+    return !l.cancelado_em && (!l.expira_em || new Date(l.expira_em).getTime() > Date.now());
   }
   async function nomesDe(ids) {
     var faltam = ids.filter(function (id) { return id && !cacheNomes.has(id); });
@@ -186,7 +189,6 @@
 
   function abrirEnvio(preenchido) {
     if (!ligado()) { toast("O envio do mapa ao cliente não está ligado."); return; }
-    var horas = 24;
     var d = dialogo("mceEnvio",
       '<div class="mce-corpo">' +
       '<span class="mce-eyebrow">MAPA INTERATIVO</span><h2>Enviar mapa ao cliente</h2>' +
@@ -195,11 +197,7 @@
       '<label><span>Nome do cliente *</span><input name="nome" maxlength="120" required autocomplete="off" placeholder="Nome e sobrenome" /></label>' +
       '<label><span>Celular do cliente <small>(opcional)</small></span><input name="tel" inputmode="tel" maxlength="16" autocomplete="off" placeholder="(66) 99999-9999" /></label>' +
       '<p class="mce-aviso">Cadastre o celular para a Central conseguir falar com o cliente se precisar. Com ele, o WhatsApp já abre na conversa certa.</p>' +
-      '<div class="mce-rotulo">Validade do link</div>' +
-      '<div class="mce-chips">' + VALIDADES.map(function (v) {
-        return '<button type="button" data-h="' + v + '" class="' + (v === horas ? "ativo" : "") + '">' + v + " h</button>";
-      }).join("") + "</div>" +
-      '<p class="mce-aviso mce-aviso-suave">Depois desse prazo o link para de abrir e o cliente precisa pedir outro. Gerar um link novo para o mesmo nome cancela o anterior.</p>' +
+      '<p class="mce-aviso mce-aviso-suave">É só um link: o cliente abre sem senha e sem código, quantas vezes quiser. Gerar um link novo para o mesmo nome cancela o anterior.</p>' +
       '<div class="mce-erro" hidden></div>' +
       '<button type="submit" class="mce-botao">Gerar link</button>' +
       "</form>" +
@@ -211,12 +209,6 @@
       form.tel.value = preenchido.telefone ? mascaraTelefone(preenchido.telefone) : "";
     }
     form.tel.addEventListener("input", function () { form.tel.value = mascaraTelefone(form.tel.value); });
-    d.querySelectorAll(".mce-chips button").forEach(function (b) {
-      b.addEventListener("click", function () {
-        horas = Number(b.getAttribute("data-h"));
-        d.querySelectorAll(".mce-chips button").forEach(function (x) { x.classList.toggle("ativo", x === b); });
-      });
-    });
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
       var erro = d.querySelector(".mce-erro");
@@ -229,7 +221,7 @@
       botao.disabled = true; botao.textContent = "Gerando…";
       try {
         var r = await ctx.sb.rpc("mapa_cliente_criar_link", {
-          p_empreendimento_id: ctx.empreendimentoId, p_cliente_nome: nome, p_cliente_telefone: tel || null, p_horas: horas
+          p_empreendimento_id: ctx.empreendimentoId, p_cliente_nome: nome, p_cliente_telefone: tel || null, p_horas: null
         });
         if (r.error) throw r.error;
         form.hidden = true;
@@ -249,7 +241,7 @@
     var url = linkDoCodigo(link.codigo, link.pagina);
     return montarMensagem(cfg && cfg.mensagem, {
       cliente: primeiroNome(link.cliente_nome), corretor: eu.nome || "seu corretor", empreendimento: empNome,
-      link: url, codigo: link.codigo, validade: dataHora(link.expira_em)
+      link: url, codigo: link.codigo, validade: link.expira_em ? dataHora(link.expira_em) : ""
     });
   }
 
@@ -258,8 +250,7 @@
     var caixa = d.querySelector(".mce-resultado");
     caixa.hidden = false;
     caixa.innerHTML =
-      '<div class="mce-codigo"><span>Código de acesso</span><strong>' + h(link.codigo) + "</strong>" +
-      "<small>Vale até " + h(dataHora(link.expira_em)) + "</small></div>" +
+      '<p class="mce-aviso mce-aviso-suave">Link pronto. O cliente abre direto, sem senha, quantas vezes quiser.</p>' +
       (url ? "" : '<p class="mce-erro">Falta o endereço da página do cliente nas configurações do empreendimento. Fale com a SKL.</p>') +
       '<label><span>Mensagem (pode editar antes de enviar)</span><textarea rows="8"></textarea></label>' +
       '<div class="mce-acoes">' +
@@ -413,7 +404,7 @@
   async function desenharLinks(container, lista, filtros) {
     container._mcLinks = container._mcLinks || "todos";
     filtros.innerHTML = '<select data-lnk><option value="todos">Todos</option><option value="validos">Ainda valendo</option>' +
-      '<option value="nao_abertos">Ainda não abertos</option><option value="vencidos">Vencidos ou cancelados</option></select>';
+      '<option value="nao_abertos">Ainda não abertos</option><option value="vencidos">Cancelados</option></select>';
     var sel = filtros.querySelector("[data-lnk]");
     sel.value = container._mcLinks;
     sel.addEventListener("change", function () { container._mcLinks = sel.value; desenharPainel(container); });
@@ -421,9 +412,8 @@
     var r = await ctx.sb.from("mapa_cliente_links").select("*").eq("empreendimento_id", ctx.empreendimentoId)
       .order("criado_em", { ascending: false }).limit(200);
     if (r.error) throw r.error;
-    var agora = Date.now();
     var linhas = (r.data || []).filter(function (l) {
-      var vale = !l.cancelado_em && new Date(l.expira_em).getTime() > agora;
+      var vale = linkValendo(l);
       if (container._mcLinks === "validos") return vale;
       if (container._mcLinks === "nao_abertos") return vale && !l.aberto_em;
       if (container._mcLinks === "vencidos") return !vale;
@@ -435,18 +425,18 @@
       return;
     }
     lista.innerHTML = linhas.map(function (l) {
-      var vale = !l.cancelado_em && new Date(l.expira_em).getTime() > agora;
+      var vale = linkValendo(l);
       var sit = l.cancelado_em ? (l.cancelado_motivo === "substituido" ? "Trocado por um novo" : "Cancelado")
-        : (vale ? "Vale até " + dataHora(l.expira_em) : "Venceu " + dataHora(l.expira_em));
+        : (!l.expira_em ? "Valendo" : (vale ? "Vale até " + dataHora(l.expira_em) : "Venceu " + dataHora(l.expira_em)));
       var aberto = l.aberto_em
         ? "👀 Aberto " + (l.acessos > 1 ? l.acessos + " vezes · último " + dataHora(l.ultimo_acesso_em) : dataHora(l.aberto_em))
         : "Ainda não abriu";
       return '<article class="mce-item' + (vale ? "" : " mce-item-apagado") + '" data-id="' + h(l.id) + '">' +
-        '<div class="mce-item-topo"><strong>' + h(l.cliente_nome) + "</strong><code>" + h(l.codigo) + "</code></div>" +
+        '<div class="mce-item-topo"><strong>' + h(l.cliente_nome) + "</strong></div>" +
         '<div class="mce-item-dados"><span>' + h(sit) + "</span><span>" + h(aberto) + "</span>" +
         (l.cliente_telefone ? "<span>📱 " + h(mascaraTelefone(l.cliente_telefone)) + "</span>" : "<span class=\"mce-falta\">sem celular</span>") +
         "</div>" +
-        '<div class="mce-item-rodape">Enviado ' + h(dataHora(l.criado_em)) + " · " + l.validade_horas + " h" +
+        '<div class="mce-item-rodape">Enviado ' + h(dataHora(l.criado_em)) +
         (ctx.central ? " · por " + h(cacheNomes.get(l.criado_por) || "—") : "") + "</div>" +
         '<div class="mce-item-acoes">' +
         (vale && l.criado_por === eu.id ? '<button type="button" class="mce-mini" data-reenviar>Enviar de novo</button>' : "") +
@@ -487,11 +477,11 @@
     }
     container.innerHTML =
       '<span class="mce-eyebrow">MAPA INTERATIVO</span><h2>Mapa ao cliente</h2>' +
-      '<p class="mce-sub">Corretores e Central enviam o mapa por um link pessoal, que vale de 1 a 24 horas. O cliente vê os lotes, os valores e as fotos, mas não vê simulação nem reserva. Pelo botão "Tenho interesse", ele faz um pré-cadastro que chega aqui na Central.</p>' +
+      '<p class="mce-sub">Corretores e Central enviam o mapa por um link, sem senha e sem prazo: o cliente abre quantas vezes quiser. Ele vê os lotes, os valores e as fotos, mas não vê simulação nem reserva. Pelo botão "Tenho interesse", ele faz um pré-cadastro que chega aqui na Central.</p>' +
       '<label class="mce-check"><input type="checkbox" data-ativo ' + (c.ativo ? "checked" : "") + (admin ? "" : " disabled") + " /> Ligar o envio do mapa ao cliente</label>" +
       '<label class="mce-check"><input type="checkbox" data-valor ' + (c.mostrar_valor !== false ? "checked" : "") + (admin ? "" : " disabled") + " /> Mostrar o valor dos lotes disponíveis</label>" +
       '<label><span>Mensagem padrão do envio</span><textarea rows="7" data-msg' + (admin ? "" : " disabled") + "></textarea></label>" +
-      '<p class="mce-aviso mce-aviso-suave">Marcadores: {cliente} {corretor} {empreendimento} {link} {codigo} {validade}. Deixe em branco para usar o texto padrão.</p>' +
+      '<p class="mce-aviso mce-aviso-suave">Marcadores: {cliente} {corretor} {empreendimento} {link}. Deixe em branco para usar o texto padrão.</p>' +
       '<div class="mce-rotulo">Prévia</div><pre class="mce-previa"></pre>' +
       (admin ? '<button type="button" class="mce-botao" data-salvar>Salvar</button>' : '<p class="mce-aviso mce-aviso-suave">Só o administrador altera estas opções.</p>');
     var ta = container.querySelector("[data-msg]");
@@ -500,7 +490,7 @@
     function atualizarPrevia() {
       previa.textContent = montarMensagem(ta.value.trim() || MENSAGEM_PADRAO, {
         cliente: "Maria", corretor: eu.nome || "Corretor", empreendimento: empNome,
-        link: linkDoCodigo("K7P2QH") || "(link)", codigo: "K7P2QH", validade: dataHora(new Date(Date.now() + 24 * 3600 * 1000).toISOString())
+        link: linkDoCodigo("K7P2QH") || "(link)", codigo: "K7P2QH", validade: ""
       });
     }
     ta.addEventListener("input", atualizarPrevia);
