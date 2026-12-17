@@ -1,5 +1,5 @@
 // Service worker do link web do Central Acquaville (instalar como app pelo navegador).
-const CACHE_NAME = "skl-acquaville-central-v20";
+const CACHE_NAME = "skl-acquaville-central-v21";
 const CORE_ASSETS = [
   "./",
   "./index.html",

@@ -44,7 +44,7 @@
     // uma conta com acesso múltiplo veria os empreendimentos de outro cliente
     // dentro do app com a marca da Acquaville.
     const SLUGS_PERMITIDOS = [ "acquaville" ];
-    const APP_VERSION = "0.4.15";
+    const APP_VERSION = "0.4.16";
     if ($("appVersionText")) $("appVersionText").textContent = `v${APP_VERSION}`;
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: {
@@ -1367,7 +1367,12 @@
             zoomControl: true,
             preferCanvas: true
         });
-        satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        // Esri por baixo + Google (se houver chave em satelite-config.js) só na área dos lotes.
+        let limitesLotes = null;
+        satelliteLayer = window.SKLSatelite ? window.SKLSatelite.criarCamada(L, map, {
+            limites: () => limitesLotes,
+            atribuicaoEsri: "Imagem © Esri"
+        }) : L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
             maxZoom: 21,
             maxNativeZoom: 19,
             attribution: "Imagem © Esri"
@@ -1386,6 +1391,7 @@
                 polygon.on("click", () => openLot(key));
             }
         }).addTo(map);
+        limitesLotes = layer.getBounds();
         map.fitBounds(layer.getBounds(), {
             padding: [ 20, 20 ]
         });
